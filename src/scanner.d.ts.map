@@ -1,0 +1,1 @@
+{"version":3,"file":"scanner.d.ts","sourceRoot":"","sources":["scanner.ts"],"names":[],"mappings":"AAGA,OAAO,EAAU,UAAU,EAAgB,MAAM,SAAS,CAAC;AAE3D,qBAAa,UAAU;IACrB,OAAO,CAAC,MAAM,CAAoB;gBAEtB,UAAU,CAAC,EAAE,MAAM;IAMzB,IAAI,CAAC,OAAO,EAAE,MAAM,GAAG,OAAO,CAAC,UAAU,CAAC;CA4DjD"}

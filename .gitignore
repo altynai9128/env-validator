@@ -1,0 +1,9 @@
+node_modules/
+dist/
+*.js
+*.d.ts
+*.js.map
+coverage/
+.env
+.env.example
+ENV.md
