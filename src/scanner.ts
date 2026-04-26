@@ -22,42 +22,57 @@ export class EnvScanner {
     for (const file of files) {
       const content = fs.readFileSync(file, 'utf-8');
       const relPath = path.relative(rootDir, file);
+      const lines = content.split('\n');
       
-      // Более точные регулярки для TypeScript/JavaScript
       const patterns = [
-        /process\.env\.([A-Za-z_][A-Za-z0-9_]*)/g,
-        /process\.env\['([A-Za-z_][A-Za-z0-9_]*)'\]/g,
-        /process\.env\["([A-Za-z_][A-Za-z0-9_]*)"\]/g,
-        /import\.meta\.env\.([A-Za-z_][A-Za-z0-9_]*)/g,
-        /import\.meta\.env\['([A-Za-z_][A-Za-z0-9_]*)'\]/g,
-        /import\.meta\.env\["([A-Za-z_][A-Za-z0-9_]*)"\]/g,
-        // Python
-        /os\.environ\.get\(['"]([A-Za-z_][A-Za-z0-9_]*)['"]/g,
-        /os\.environ\['([A-Za-z_][A-Za-z0-9_]*)'\]/g,
-        /os\.environ\["([A-Za-z_][A-Za-z0-9_]*)"\]/g,
-        /environ\.get\(['"]([A-Za-z_][A-Za-z0-9_]*)['"]/g,
+        { regex: /process\.env\.([A-Za-z_][A-Za-z0-9_]*)/g, type: 'ts' },
+        { regex: /process\.env\['([A-Za-z_][A-Za-z0-9_]*)'\]/g, type: 'ts' },
+        { regex: /process\.env\["([A-Za-z_][A-Za-z0-9_]*)"\]/g, type: 'ts' },
+        { regex: /import\.meta\.env\.([A-Za-z_][A-Za-z0-9_]*)/g, type: 'ts' },
+        { regex: /os\.environ\.get\(['"]([A-Za-z_][A-Za-z0-9_]*)['"]/g, type: 'py' },
+        { regex: /os\.environ\['([A-Za-z_][A-Za-z0-9_]*)'\]/g, type: 'py' },
+        { regex: /os\.environ\["([A-Za-z_][A-Za-z0-9_]*)"\]/g, type: 'py' },
       ];
       
-      for (const regex of patterns) {
+      for (const { regex } of patterns) {
         let match;
         while ((match = regex.exec(content)) !== null) {
           const varName = match[1];
+          const lineNumber = content.substring(0, match.index).split('\n').length;
+          const lineContent = lines[lineNumber - 1];
+          
+          let defaultValue: string | undefined = undefined;
+          let typeHint: string | undefined = this.config.types?.[varName];
+          
+          const defaultMatch = lineContent.match(new RegExp(`${varName}\\s*\\|\\|\\s*['"]([^'"]*)['"]`));
+          if (defaultMatch) {
+            defaultValue = defaultMatch[1];
+            if (!typeHint) typeHint = 'string';
+          }
+          
+          const parseMatch = lineContent.match(/parseInt\(process\.env\.${varName}/);
+          if (parseMatch && !typeHint) typeHint = 'number';
+          
           if (!variables.has(varName)) {
             const optional = this.config.optional?.[varName] || false;
             const description = this.config.descriptions?.[varName];
-            const typeHint = this.config.types?.[varName];
             variables.set(varName, {
               name: varName,
-              files: [relPath],
-              hasDefault: false,
+              files: [{ path: relPath, line: lineNumber, lineContent }],
+              hasDefault: !!defaultValue,
+              defaultValue,
+              typeHint: typeHint || 'string',
               optional,
               description,
-              typeHint,
             });
           } else {
             const existing = variables.get(varName)!;
-            if (!existing.files.includes(relPath)) {
-              existing.files.push(relPath);
+            if (!existing.files.some(f => f.path === relPath && f.line === lineNumber)) {
+              existing.files.push({ path: relPath, line: lineNumber, lineContent });
+            }
+            if (!existing.defaultValue && defaultValue) {
+              existing.defaultValue = defaultValue;
+              existing.hasDefault = true;
             }
           }
         }

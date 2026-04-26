@@ -1,6 +1,12 @@
+export interface EnvVarFile {
+  path: string;
+  line: number;
+  lineContent: string;
+}
+
 export interface EnvVar {
   name: string;
-  files: string[];
+  files: EnvVarFile[];  
   hasDefault: boolean;
   defaultValue?: string;
   typeHint?: string;

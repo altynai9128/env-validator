@@ -4,8 +4,8 @@ import dotenv from 'dotenv';
 import type { ScanResult } from './types';
 
 export class EnvValidator {
-  validate(scanResult: ScanResult, envPath: string = '.env'): { missing: string[]; warnings: string[] } {
-    const missing: string[] = [];
+  validate(scanResult: ScanResult, envPath: string = '.env'): { missing: Array<{ name: string; files: Array<{ path: string; line: number }> }>; warnings: string[] } {
+    const missing: Array<{ name: string; files: Array<{ path: string; line: number }> }> = [];
     const warnings: string[] = [];
     
     let envVars: Record<string, string> = {};
@@ -15,10 +15,13 @@ export class EnvValidator {
     
     for (const [name, envVar] of scanResult.variables) {
       if (!envVar.optional && !envVars[name]) {
-        const locations = envVar.files.map(f => `${f}`).join(', ');
-        missing.push(`${name} (required in: ${locations})`);
+        missing.push({
+          name,
+          files: envVar.files.map(f => ({ path: f.path, line: f.line }))
+        });
       } else if (envVar.optional && !envVars[name]) {
-        warnings.push(`${name} (optional, not set, used in: ${envVar.files.join(', ')})`);
+        const locations = envVar.files.map(f => `${f.path}:${f.line}`).join(', ');
+        warnings.push(`${name} (optional, not set, used in: ${locations})`);
       }
     }
     

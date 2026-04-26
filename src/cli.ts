@@ -40,7 +40,10 @@ program
     
     if (missing.length > 0) {
       console.error('❌ Missing required environment variables:');
-      missing.forEach(m => console.error(`   - ${m}`));
+      missing.forEach(m => {
+        const locations = m.files.map(f => `  - ${f.path}:${f.line}`).join('\n');
+        console.error(`${m.name}:\n${locations}`);
+      });
       process.exit(1);
     }
     
